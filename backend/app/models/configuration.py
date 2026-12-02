@@ -46,6 +46,7 @@ class FiscalYearConfiguration(Base):
         Enum(
             FundBasis,
             native_enum=False,
+            create_constraint=True,
             values_callable=lambda values: [item.value for item in values],
         ),
         default=FundBasis.BASIC,

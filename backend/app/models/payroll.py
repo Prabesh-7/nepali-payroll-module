@@ -6,7 +6,6 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
-    JSON,
     Numeric,
     String,
     UniqueConstraint,
@@ -14,7 +13,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
-from app.models.enums import PayrollLineType, PayrollRunStatus, PayrollScope
+from app.models.enums import EmploymentType, PayrollLineType, PayrollRunStatus, PayrollScope
 
 
 def enum_values(enum_class: type[PayrollLineType] | type[PayrollRunStatus] | type[PayrollScope]) -> list[str]:
@@ -33,10 +32,22 @@ class PayrollRun(Base):
         ForeignKey("fiscal_year_configurations.fiscal_year")
     )
     scope: Mapped[PayrollScope] = mapped_column(
-        Enum(PayrollScope, native_enum=False, values_callable=enum_values, validate_strings=True)
+        Enum(
+            PayrollScope,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=enum_values,
+            validate_strings=True,
+        )
     )
     status: Mapped[PayrollRunStatus] = mapped_column(
-        Enum(PayrollRunStatus, native_enum=False, values_callable=enum_values, validate_strings=True),
+        Enum(
+            PayrollRunStatus,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=enum_values,
+            validate_strings=True,
+        ),
         default=PayrollRunStatus.COMPLETED,
     )
     created_at: Mapped[datetime] = mapped_column(
@@ -67,6 +78,22 @@ class PayrollSlip(Base):
         ForeignKey("payroll_runs.id", ondelete="CASCADE"), index=True
     )
     employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    employee_code_snapshot: Mapped[str] = mapped_column(String(32))
+    employee_name_snapshot: Mapped[str] = mapped_column(String(160))
+    department_snapshot: Mapped[str] = mapped_column(String(120))
+    designation_snapshot: Mapped[str] = mapped_column(String(120))
+    employment_type_snapshot: Mapped[EmploymentType] = mapped_column(
+        Enum(
+            EmploymentType,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=enum_values,
+            validate_strings=True,
+        )
+    )
+    bank_name_snapshot: Mapped[str] = mapped_column(String(120), default="")
+    bank_account_name_snapshot: Mapped[str] = mapped_column(String(160), default="")
+    bank_account_number_snapshot: Mapped[str] = mapped_column(String(64), default="")
     period: Mapped[str] = mapped_column(String(7), index=True)
     fiscal_year: Mapped[str] = mapped_column(
         ForeignKey("fiscal_year_configurations.fiscal_year"), index=True
@@ -85,7 +112,6 @@ class PayrollSlip(Base):
     )
 
     run: Mapped[PayrollRun] = relationship(back_populates="slips")
-    employee: Mapped["Employee"] = relationship()
     lines: Mapped[list["PayrollSlipLine"]] = relationship(
         back_populates="slip", cascade="all, delete-orphan", order_by="PayrollSlipLine.id"
     )
@@ -108,7 +134,13 @@ class PayrollSlipLine(Base):
         ForeignKey("payroll_slips.id", ondelete="CASCADE"), index=True
     )
     line_type: Mapped[PayrollLineType] = mapped_column(
-        Enum(PayrollLineType, native_enum=False, values_callable=enum_values, validate_strings=True)
+        Enum(
+            PayrollLineType,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=enum_values,
+            validate_strings=True,
+        )
     )
     name: Mapped[str] = mapped_column(String(120))
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))

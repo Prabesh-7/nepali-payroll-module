@@ -10,7 +10,6 @@ from sqlalchemy import (
     ForeignKey,
     Numeric,
     String,
-    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -35,7 +34,13 @@ class Employee(Base):
     department: Mapped[str] = mapped_column(String(120))
     designation: Mapped[str] = mapped_column(String(120))
     employment_type: Mapped[EmploymentType] = mapped_column(
-        Enum(EmploymentType, native_enum=False, values_callable=enum_values, validate_strings=True),
+        Enum(
+            EmploymentType,
+            native_enum=False,
+            create_constraint=True,
+            values_callable=enum_values,
+            validate_strings=True,
+        ),
         index=True,
     )
     basic_pay: Mapped[Decimal] = mapped_column(Numeric(14, 2))
@@ -69,7 +74,6 @@ class EmployeeAllowance(Base):
     __tablename__ = "employee_allowances"
     __table_args__ = (
         CheckConstraint("amount >= 0", name="ck_employee_allowance_amount_nonnegative"),
-        UniqueConstraint("employee_id", "name", name="uq_employee_allowance_name"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -133,6 +137,7 @@ class Reimbursement(Base):
         Enum(
             ReimbursementFrequency,
             native_enum=False,
+            create_constraint=True,
             values_callable=enum_values,
             validate_strings=True,
         )

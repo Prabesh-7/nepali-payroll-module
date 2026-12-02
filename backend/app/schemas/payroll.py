@@ -3,9 +3,8 @@ from decimal import Decimal
 
 from pydantic import Field, field_validator
 
-from app.models.enums import PayrollLineType, PayrollRunStatus, PayrollScope
+from app.models.enums import EmploymentType, PayrollLineType, PayrollRunStatus, PayrollScope
 from app.schemas.base import Schema
-from app.schemas.employee import EmployeeRead
 
 
 class OvertimeInput(Schema):
@@ -47,6 +46,17 @@ class PayrollSlipLineRead(Schema):
     taxable: bool
 
 
+class PayrollEmployeeSnapshot(Schema):
+    employee_code: str
+    name: str
+    department: str
+    designation: str
+    employment_type: EmploymentType
+    bank_name: str
+    bank_account_name: str
+    bank_account_number: str
+
+
 class OvertimeEntryRead(Schema):
     hours: Decimal
     hourly_rate: Decimal
@@ -63,7 +73,7 @@ class PayrollSlipRead(Schema):
     employee_id: int
     period: str
     fiscal_year: str
-    employee: EmployeeRead
+    employee: PayrollEmployeeSnapshot
     earnings: list[PayrollSlipLineRead] = Field(default_factory=list)
     deductions: list[PayrollSlipLineRead] = Field(default_factory=list)
     overtime: OvertimeEntryRead | None = None
