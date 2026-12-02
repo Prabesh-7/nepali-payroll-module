@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,10 +15,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Nepal Payroll API", lifespan=lifespan)
+frontend_port = os.getenv("FRONTEND_PORT", "3000")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_origins=[
+        f"http://localhost:{frontend_port}",
+        f"http://127.0.0.1:{frontend_port}",
+    ],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "X-Role"],
 )
 app.include_router(api_router)

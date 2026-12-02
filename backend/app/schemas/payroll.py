@@ -63,11 +63,6 @@ class OvertimeEntryRead(Schema):
     multiplier: Decimal
 
 
-class AdvanceRepaymentRead(Schema):
-    advance_id: int
-    amount: Decimal
-
-
 class PayrollSlipRead(Schema):
     id: int
     employee_id: int
@@ -91,6 +86,11 @@ class PayrollSlipAdminRead(PayrollSlipRead):
     secret_salary: Decimal
 
 
+class PayrollRunResultRead(Schema):
+    run: PayrollRunRead
+    slips: list[PayrollSlipAdminRead] = Field(default_factory=list)
+
+
 class PayrollCostEmployeeRead(Schema):
     employee_id: int
     employee_code: str
@@ -107,9 +107,3 @@ class PayrollCostReportRead(Schema):
     scope: PayrollScope
     employees: list[PayrollCostEmployeeRead]
     total_employer_cost: Decimal
-
-
-class AdvanceRepaymentCreate(Schema):
-    slip_id: int = Field(gt=0)
-    advance_id: int = Field(gt=0)
-    amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)

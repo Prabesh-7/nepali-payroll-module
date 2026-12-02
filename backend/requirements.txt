@@ -1,7 +1,5 @@
 fastapi
 uvicorn[standard]
 sqlalchemy>=2.0
-reportlab
 pytest
 httpx
-pypdf

@@ -20,7 +20,9 @@ class AllowanceUpdate(Schema):
     active: bool | None = None
 
     @model_validator(mode="after")
-    def reject_explicit_nulls(self) -> "AllowanceUpdate":
+    def validate_changes(self) -> "AllowanceUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one allowance field must be provided")
         if any(getattr(self, name) is None for name in self.model_fields_set):
             raise ValueError("Allowance fields cannot be null")
         return self
@@ -75,6 +77,21 @@ class AdvanceCreate(Schema):
     monthly_repayment: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
 
 
+class AdvanceUpdate(Schema):
+    monthly_repayment: Decimal | None = Field(
+        default=None, gt=0, max_digits=14, decimal_places=2
+    )
+    active: bool | None = None
+
+    @model_validator(mode="after")
+    def validate_changes(self) -> "AdvanceUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one advance field must be provided")
+        if any(getattr(self, name) is None for name in self.model_fields_set):
+            raise ValueError("Advance fields cannot be null")
+        return self
+
+
 class AdvanceRead(AdvanceCreate):
     id: int
     employee_id: int
@@ -103,6 +120,14 @@ class ReimbursementCreate(Schema):
 class ReimbursementUpdate(Schema):
     active: bool | None = None
     end_period: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+
+    @model_validator(mode="after")
+    def validate_changes(self) -> "ReimbursementUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one reimbursement field must be provided")
+        if "active" in self.model_fields_set and self.active is None:
+            raise ValueError("Active cannot be null")
+        return self
 
 
 class ReimbursementRead(ReimbursementCreate):

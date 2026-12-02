@@ -9,6 +9,7 @@ from app.schemas.configuration import (
 from app.schemas.employee import (
     AdvanceCreate,
     AdvanceRead,
+    AdvanceUpdate,
     AllowanceCreate,
     AllowanceRead,
     AllowanceUpdate,
@@ -21,11 +22,10 @@ from app.schemas.employee import (
     ReimbursementUpdate,
 )
 from app.schemas.payroll import (
-    AdvanceRepaymentCreate,
-    AdvanceRepaymentRead,
     OvertimeEntryRead,
     OvertimeInput,
     PayrollRunCreate,
+    PayrollRunResultRead,
     PayrollRunRead,
     PayrollCostEmployeeRead,
     PayrollCostReportRead,
@@ -38,8 +38,7 @@ from app.schemas.payroll import (
 __all__ = [
     "AdvanceCreate",
     "AdvanceRead",
-    "AdvanceRepaymentCreate",
-    "AdvanceRepaymentRead",
+    "AdvanceUpdate",
     "AllowanceCreate",
     "AllowanceRead",
     "AllowanceUpdate",
@@ -54,6 +53,7 @@ __all__ = [
     "OvertimeEntryRead",
     "OvertimeInput",
     "PayrollRunCreate",
+    "PayrollRunResultRead",
     "PayrollRunRead",
     "PayrollCostEmployeeRead",
     "PayrollCostReportRead",
