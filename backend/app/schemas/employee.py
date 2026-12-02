@@ -40,28 +40,31 @@ class EmployeeCreate(Schema):
     employment_type: EmploymentType
     basic_pay: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     joining_date: date
-    bank_name: str = Field(default="", max_length=120)
-    bank_account_name: str = Field(default="", max_length=160)
-    bank_account_number: str = Field(default="", max_length=64)
+    bank_name: str = Field(min_length=1, max_length=120)
+    bank_account_name: str = Field(min_length=1, max_length=160)
+    bank_account_number: str = Field(min_length=1, max_length=64)
     secret_salary: Decimal = Field(default=Decimal("0.00"), ge=0, max_digits=14, decimal_places=2)
     allowances: list[AllowanceCreate] = Field(default_factory=list)
 
 
 class EmployeeUpdate(Schema):
+    employee_code: str | None = Field(default=None, min_length=1, max_length=32)
     name: str | None = Field(default=None, min_length=1, max_length=160)
     department: str | None = Field(default=None, min_length=1, max_length=120)
     designation: str | None = Field(default=None, min_length=1, max_length=120)
     employment_type: EmploymentType | None = None
     basic_pay: Decimal | None = Field(default=None, gt=0, max_digits=14, decimal_places=2)
     joining_date: date | None = None
-    bank_name: str | None = Field(default=None, max_length=120)
-    bank_account_name: str | None = Field(default=None, max_length=160)
-    bank_account_number: str | None = Field(default=None, max_length=64)
+    bank_name: str | None = Field(default=None, min_length=1, max_length=120)
+    bank_account_name: str | None = Field(default=None, min_length=1, max_length=160)
+    bank_account_number: str | None = Field(default=None, min_length=1, max_length=64)
     secret_salary: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
     is_active: bool | None = None
 
     @model_validator(mode="after")
     def reject_explicit_nulls(self) -> "EmployeeUpdate":
+        if not self.model_fields_set:
+            raise ValueError("At least one employee field must be provided")
         if any(getattr(self, name) is None for name in self.model_fields_set):
             raise ValueError("Employee fields cannot be null")
         return self
