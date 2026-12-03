@@ -1,7 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Building2, CircleCheck, CircleHelp, Users } from "lucide-react";
+import {
+  Building2,
+  CircleCheck,
+  CircleHelp,
+  Users,
+  WalletCards,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -13,11 +20,15 @@ import {
 } from "@/components/ui/select";
 import type { UserRole } from "@/lib/types/employee";
 
+type WorkspaceSection = "employees" | "payroll";
+
 interface WorkspaceShellProps {
   children: ReactNode;
   role: UserRole;
   apiStatus: "checking" | "connected" | "offline";
+  section: WorkspaceSection;
   onRoleChange: (role: UserRole) => void;
+  onSectionChange: (section: WorkspaceSection) => void;
 }
 
 const apiStatusLabel = {
@@ -30,8 +41,21 @@ export default function WorkspaceShell({
   children,
   role,
   apiStatus,
+  section,
   onRoleChange,
+  onSectionChange,
 }: WorkspaceShellProps) {
+  const navigationItems: {
+    section: WorkspaceSection;
+    label: string;
+    icon: LucideIcon;
+  }[] = [
+    { section: "employees", label: "Employees", icon: Users },
+    ...(role === "admin"
+      ? [{ section: "payroll" as const, label: "Payroll runs", icon: WalletCards }]
+      : []),
+  ];
+
   return (
     <div className="min-h-screen bg-muted/40">
       <aside className="fixed inset-y-0 z-30 hidden w-64 flex-col border-r bg-slate-950 text-slate-100 lg:flex">
@@ -55,14 +79,30 @@ export default function WorkspaceShell({
           <p className="mb-3 px-3 text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
             Workspace
           </p>
-          <a
-            className="flex items-center gap-3 rounded-lg bg-slate-800 px-3 py-2.5 text-sm font-medium text-white"
-            href="#employees"
-            aria-current="page"
-          >
-            <Users className="size-4 text-emerald-300" aria-hidden="true" />
-            Employees
-          </a>
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            {navigationItems.map(({ section: itemSection, label, icon: Icon }) => {
+              const isActive = section === itemSection;
+              return (
+                <button
+                  key={itemSection}
+                  type="button"
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => onSectionChange(itemSection)}
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-slate-800 text-white"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  }`}
+                >
+                  <Icon
+                    className={`size-4 ${isActive ? "text-emerald-300" : "text-slate-400"}`}
+                    aria-hidden="true"
+                  />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         <div className="mt-auto space-y-5 p-4">
@@ -92,7 +132,9 @@ export default function WorkspaceShell({
           <div className="hidden items-center gap-2 text-sm sm:flex">
             <span className="text-muted-foreground">Workspace</span>
             <span className="text-muted-foreground">/</span>
-            <strong className="font-medium">Employee directory</strong>
+            <strong className="font-medium">
+              {section === "employees" ? "Employee directory" : "Payroll runs"}
+            </strong>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <Badge
@@ -131,6 +173,30 @@ export default function WorkspaceShell({
             </span>
           </div>
         </header>
+        <nav
+          aria-label="Workspace navigation"
+          className="flex gap-2 border-b bg-background px-4 py-2 lg:hidden"
+        >
+          {navigationItems.map(({ section: itemSection, label, icon: Icon }) => {
+            const isActive = section === itemSection;
+            return (
+              <button
+                key={itemSection}
+                type="button"
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => onSectionChange(itemSection)}
+                className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
         <main className="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8">
           {children}
           <div className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground lg:hidden">

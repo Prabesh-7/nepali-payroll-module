@@ -9,6 +9,7 @@ import EmployeeFormDialog from "@/components/employees/EmployeeFormDialog";
 import EmployeeSummary from "@/components/employees/EmployeeSummary";
 import EmployeeTable from "@/components/employees/EmployeeTable";
 import WorkspaceShell from "@/components/layout/WorkspaceShell";
+import PayrollScopeReport from "@/components/payroll/PayrollScopeReport";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ import type {
 } from "@/lib/types/employee";
 
 type ApiStatus = "checking" | "connected" | "offline";
+type WorkspaceSection = "employees" | "payroll";
 type EmployeeSubmission = EmployeeCreateInput | EmployeeUpdateInput;
 
 function messageFrom(error: unknown): string {
@@ -42,6 +44,8 @@ function messageFrom(error: unknown): string {
 
 export default function Home() {
   const [role, setRole] = useState<UserRole>("admin");
+  const [activeSection, setActiveSection] =
+    useState<WorkspaceSection>("employees");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employmentFilter, setEmploymentFilter] =
     useState<EmploymentFilter>("all");
@@ -103,6 +107,7 @@ export default function Home() {
 
   function changeRole(nextRole: UserRole) {
     setRole(nextRole);
+    setActiveSection("employees");
     setIncludeInactive(false);
     setFormOpen(false);
     setEditingEmployee(undefined);
@@ -184,8 +189,17 @@ export default function Home() {
   }
 
   return (
-    <WorkspaceShell role={role} apiStatus={apiStatus} onRoleChange={changeRole}>
-      <div className="space-y-6" id="employees">
+    <WorkspaceShell
+      role={role}
+      apiStatus={apiStatus}
+      section={activeSection}
+      onRoleChange={changeRole}
+      onSectionChange={setActiveSection}
+    >
+      <div
+        className={activeSection === "employees" ? "space-y-6" : "hidden"}
+        id="employees"
+      >
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">
@@ -315,6 +329,15 @@ export default function Home() {
           </footer>
         </Card>
       </div>
+
+      {role === "admin" && (
+        <div
+          className={activeSection === "payroll" ? "space-y-6" : "hidden"}
+          id="payroll"
+        >
+          <PayrollScopeReport role={role} />
+        </div>
+      )}
 
       {formOpen && role === "admin" && (
         <EmployeeFormDialog

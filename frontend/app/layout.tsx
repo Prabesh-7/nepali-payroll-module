@@ -14,8 +14,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Employee Directory | Naya Payroll",
-  description: "Manage employee records for local Nepal payroll processing.",
+  title: "Naya Payroll | Payroll workspace",
+  description: "Manage employees and review payroll runs in a local workspace.",
 };
 
 export default function RootLayout({
