@@ -1,4 +1,4 @@
-import { Check, Pencil, UserRoundX } from "lucide-react";
+import { Pencil, UserRoundX } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,13 +52,10 @@ export default function EmployeeTable({
 }: EmployeeTableProps) {
   if (!employees.length) {
     return (
-      <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-        <span className="mb-4 grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
-          <Check className="size-5" aria-hidden="true" />
-        </span>
-        <h3 className="font-medium">No employees match your filters</h3>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          Try changing the search or employment-type filter.
+      <div className="flex flex-col items-center justify-center px-4 py-12 text-center sm:px-6">
+        <h3 className="font-medium">No employees found</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Adjust your search or filters.
         </p>
       </div>
     );
@@ -68,14 +65,16 @@ export default function EmployeeTable({
     <Table>
       <TableHeader>
         <TableRow className="bg-muted/30 hover:bg-muted/30">
-          <TableHead className="min-w-56 pl-6">Employee</TableHead>
-          <TableHead>Department</TableHead>
-          <TableHead>Employment</TableHead>
-          <TableHead className="text-right">Monthly basic</TableHead>
-          <TableHead>Joined</TableHead>
-          <TableHead>Bank account</TableHead>
-          <TableHead>Status</TableHead>
-          {role === "admin" && <TableHead className="pr-6 text-right">Actions</TableHead>}
+          <TableHead className="min-w-56 whitespace-nowrap pl-6">Employee</TableHead>
+          <TableHead className="whitespace-nowrap">Department</TableHead>
+          <TableHead className="whitespace-nowrap">Employment</TableHead>
+          <TableHead className="whitespace-nowrap text-right">Monthly basic</TableHead>
+          <TableHead className="whitespace-nowrap">Joined</TableHead>
+          <TableHead className="whitespace-nowrap">Bank account</TableHead>
+          <TableHead className="whitespace-nowrap">Status</TableHead>
+          {role === "admin" && (
+            <TableHead className="whitespace-nowrap pr-6 text-right">Actions</TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -99,8 +98,8 @@ export default function EmployeeTable({
                 </span>
               </div>
             </TableCell>
-            <TableCell>{employee.department}</TableCell>
-            <TableCell>
+            <TableCell className="max-w-44 truncate">{employee.department}</TableCell>
+            <TableCell className="whitespace-nowrap">
               <Badge
                 variant="outline"
                 className={
@@ -123,7 +122,7 @@ export default function EmployeeTable({
                 timeZone: "UTC",
               }).format(new Date(`${employee.joining_date}T00:00:00Z`))}
             </TableCell>
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
               <span className="grid">
                 <strong className="font-medium text-foreground">{employee.bank_name}</strong>
                 <span className="text-xs text-muted-foreground">
@@ -131,7 +130,7 @@ export default function EmployeeTable({
                 </span>
               </span>
             </TableCell>
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
               <Badge
                 variant="outline"
                 className={

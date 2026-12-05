@@ -4,6 +4,7 @@ import type {
   PayrollRun,
   PayrollRunInput,
   PayrollRunReport,
+  PayrollCostReport,
   PayrollScope,
   EmployeePayslip,
 } from "@/lib/types/payroll";
@@ -25,6 +26,16 @@ export function getPayrollRun(
 ): Promise<PayrollRunReport> {
   return apiRequest<PayrollRunReport>(
     endPoints.payroll.runById(runId),
+    role,
+  );
+}
+
+export function getPayrollCostReport(
+  runId: number,
+  role: UserRole,
+): Promise<PayrollCostReport> {
+  return apiRequest<PayrollCostReport>(
+    endPoints.payroll.costReport(runId),
     role,
   );
 }

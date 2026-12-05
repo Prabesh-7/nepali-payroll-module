@@ -217,7 +217,11 @@ def test_allowances_overtime_reimbursements_and_advance_recovery(client: TestCli
 
     advance = client.post(
         f"/api/employees/{employee_id}/advances",
-        json={"amount": "10000.00", "monthly_repayment": "4000.00"},
+        json={
+            "amount": "10000.00",
+            "monthly_repayment": "4000.00",
+            "issued_on": "2026-06-30",
+        },
         headers=headers,
     )
     assert advance.status_code == 201
@@ -399,6 +403,28 @@ def test_taxable_one_time_reimbursement_is_counted_once_in_annual_projection(
     assert annual_withholding == Decimal("31200.00")
 
 
+def test_payroll_and_reimbursement_periods_reject_year_zero(client: TestClient):
+    invalid_payroll = client.post(
+        "/api/payroll/runs",
+        json=run_payload("0000-01"),
+        headers={"X-Role": "admin"},
+    )
+    assert invalid_payroll.status_code == 422
+
+    employee = create_employee(client, "PERIOD-1001")
+    invalid_reimbursement = client.post(
+        f"/api/employees/{employee['id']}/reimbursements",
+        json={
+            "name": "Invalid period",
+            "amount": "100.00",
+            "frequency": "recurring",
+            "start_period": "0000-01",
+        },
+        headers={"X-Role": "admin"},
+    )
+    assert invalid_reimbursement.status_code == 422
+
+
 def test_scope_and_conflict_handling(client: TestClient):
     ssf_employee = create_employee(client, "SSF-3001", employment_type="ssf")
     create_employee(client, "NON-3001", employment_type="non_ssf")
@@ -444,3 +470,115 @@ def test_scope_and_conflict_handling(client: TestClient):
         headers={"X-Role": "admin"},
     )
     assert mixed_overtime.status_code == 422
+
+
+def test_joining_date_excludes_future_employees_and_prorates_first_period(
+    client: TestClient,
+):
+    mid_month_employee = employee_payload(
+        "JOIN-1001",
+        employment_type="non_ssf",
+        basic_pay="100000.00",
+    )
+    mid_month_employee["joining_date"] = "2026-07-16"
+    future_employee = employee_payload(
+        "JOIN-1002",
+        employment_type="non_ssf",
+        basic_pay="100000.00",
+    )
+    future_employee["joining_date"] = "2026-08-01"
+
+    for payload in (mid_month_employee, future_employee):
+        response = client.post(
+            "/api/employees",
+            json=payload,
+            headers={"X-Role": "admin"},
+        )
+        assert response.status_code == 201, response.text
+
+    july = client.post(
+        "/api/payroll/runs",
+        json=run_payload("2026-07"),
+        headers={"X-Role": "admin"},
+    )
+
+    assert july.status_code == 201, july.text
+    slips = july.json()["slips"]
+    assert [slip["employee"]["employee_code"] for slip in slips] == ["JOIN-1001"]
+    assert slips[0]["gross_earnings"] == "51612.90"
+    assert slips[0]["income_tax"] == "2500.00"
+    assert slips[0]["net_pay"] == "49112.90"
+
+
+def test_advance_repayment_starts_in_period_after_issue_month(client: TestClient):
+    employee = create_employee(
+        client,
+        "ADV-4001",
+        employment_type="non_ssf",
+        basic_pay="60000.00",
+    )
+    headers = {"X-Role": "admin"}
+    advance = client.post(
+        f"/api/employees/{employee['id']}/advances",
+        json={
+            "amount": "10000.00",
+            "monthly_repayment": "4000.00",
+            "issued_on": "2026-07-15",
+        },
+        headers=headers,
+    )
+    assert advance.status_code == 201, advance.text
+
+    july = client.post(
+        "/api/payroll/runs",
+        json=run_payload("2026-07"),
+        headers=headers,
+    )
+    assert july.status_code == 201, july.text
+    assert july.json()["slips"][0]["advance_repayment"] == "0.00"
+
+    august = client.post(
+        "/api/payroll/runs",
+        json=run_payload("2026-08"),
+        headers=headers,
+    )
+    assert august.status_code == 201, august.text
+    assert august.json()["slips"][0]["advance_repayment"] == "4000.00"
+
+    employee_after_payroll = client.get(
+        f"/api/employees/{employee['id']}",
+        headers=headers,
+    )
+    assert employee_after_payroll.json()["advances"][0]["outstanding_balance"] == "6000.00"
+
+
+def test_overtime_tax_is_withheld_as_current_period_income(client: TestClient):
+    employee = create_employee(
+        client,
+        "OT-5001",
+        employment_type="non_ssf",
+        basic_pay="300000.00",
+    )
+
+    response = client.post(
+        "/api/payroll/runs",
+        json=run_payload(
+            "2026-07",
+            overtime=[
+                {
+                    "employee_id": employee["id"],
+                    "hours": "100.00",
+                    "hourly_rate": "1000.00",
+                    "multiplier": "1.00",
+                }
+            ],
+        ),
+        headers={"X-Role": "admin"},
+    )
+
+    assert response.status_code == 201, response.text
+    slip = response.json()["slips"][0]
+    assert slip["gross_earnings"] == "400000.00"
+    assert slip["taxable_income"] == "308333.33"
+    assert slip["income_tax"] == "73416.67"
+    assert slip["net_pay"] == "326583.33"

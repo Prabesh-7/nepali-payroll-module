@@ -1,12 +1,12 @@
-# Nepal Payroll
+# Nepali Payroll
 
-A local Nepal payroll application with employee records, configurable fiscal-year
-rules, and a Decimal-based payroll calculation API. The backend uses SQLite by
-default; no cloud services or paid APIs are required.
+A small, local payroll application for managing employees, calculating monthly
+payroll, and generating printable payslips. The backend uses SQLite by default;
+no cloud services or paid APIs are required.
 
 ## Run locally
 
-Requirements: Python 3.11+, Node.js 18+, and npm.
+Requirements: Python 3.11+, Node.js 18.17+, and npm.
 
 From the repository root, run:
 
@@ -14,101 +14,122 @@ From the repository root, run:
 python3 scripts/dev.py
 ```
 
-On first run, the script creates the backend virtual environment, installs
+On first run, the launcher creates a Python virtual environment, installs the
 backend and frontend dependencies, and creates `frontend/.env.local` from the
 example configuration. It then starts both local services. Press Ctrl+C to stop.
-Set `API_PORT` or `FRONTEND_PORT` before the command to use different local
-ports; the frontend API URL is set to match the selected API port unless
-`NEXT_PUBLIC_API_URL` is explicitly supplied.
+Development and production builds use separate ignored output directories, so
+building while the development server is running will not replace its chunks.
 
-- Frontend: [http://localhost:3000](http://localhost:3000)
-- API: [http://localhost:8000](http://localhost:8000)
-- API documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
+- Application: <http://localhost:3000>
+- API and interactive docs: <http://localhost:8000/docs>
 
-The database is SQLite at `backend/data/payroll.db` by default. Set
-`DATABASE_URL` before starting to use another SQLAlchemy database URL. To
-change the frontend API address, edit `frontend/.env.local`.
+The database is created at `backend/data/payroll.db`. Set `DATABASE_URL` to use
+another SQLAlchemy database URL. `API_PORT` and `FRONTEND_PORT` can be set to
+change the default local ports. For example, on macOS/Linux:
 
-## Payroll API
+```bash
+API_PORT=8001 FRONTEND_PORT=3001 python3 scripts/dev.py
+```
 
-Use the interactive docs at `/docs` for complete request and response schemas.
-Admin operations use the demo header `X-Role: admin`.
+## Try the payroll workflow
 
-- `POST /api/payroll/runs` calculates and saves a payroll run. The request
-  supplies `period` (`YYYY-MM`), `fiscal_year`, optional `scope`
-  (`all`, `ssf`, or `non_ssf`), and optional per-employee overtime.
-- `GET /api/payroll/runs` lists runs; `GET /api/payroll/runs/{run_id}` returns a
-  run and its slips.
-- `GET /api/payroll/runs/{run_id}/cost-report` provides the internal employer
-  cost view, including secret salary.
-- `GET /api/payroll/slips/{slip_id}` returns the employee-safe slip;
-  `/api/payroll/slips/{slip_id}/admin` returns the admin version.
-- `/api/employees/{employee_id}/allowances`,
-  `/advances`, and `/reimbursements` manage compensation inputs.
-- `/api/configurations/fiscal-years` manages versioned SSF, security-fund, and
-  progressive tax rules.
+1. In **Employees**, add one SSF-registered employee and one Non-SSF employee.
+   Enter dummy employee and bank details; add any named monthly allowances as
+   needed.
+2. In **Create payroll**, choose a pay period, fiscal year (`2083/84` is seeded),
+   and employment group. Add optional overtime, then run payroll.
+3. In the report, inspect each employee's payslip. Use **Print / Save PDF** to
+   generate a printable sample from the system. The **Internal cost view** is
+   admin-only.
 
-Payroll runs and slips are saved transactionally. A run cannot be repeated for
-the same period and scope, and an employee cannot receive multiple slips for
-the same period.
+Payroll runs and slips are saved locally. A run cannot be repeated for the same
+period and scope, and an employee cannot receive multiple slips for one period.
 
-## Calculation rules and assumptions
+## Calculation rules
 
-- Currency calculations use `Decimal` and round to two places using
-  `ROUND_HALF_UP`.
-- Active employee allowance lines are recurring monthly earnings. Each
-  allowance's `taxable` flag controls inclusion in the TDS basis.
-- Periods use Gregorian `YYYY-MM`; the caller selects the fiscal-year
-  configuration explicitly.
-- FY 2083/84 tax slabs are seeded as annual progressive thresholds. Recurring
-  taxable earnings are projected for 12 months. Their annual tax is withheld
-  in 12 equal monthly amounts. A taxable one-time reimbursement is included
-  once, and its incremental annual tax is withheld in the reimbursement cycle.
-  The slip's `taxable_income` is the annual projection expressed as a monthly
-  equivalent, so it can differ from taxable earnings paid in that cycle.
-- Tax projection assumes 12 regular monthly pay periods at the current
-  recurring salary. Partial-year employment, salary changes during a fiscal
-  year, and year-to-date tax reconciliation are not modeled.
-- SSF applies only to SSF-registered employees: employee contribution is
-  deducted and employer contribution is an employer cost, both calculated
-  from basic pay. Employee SSF contribution reduces the annual taxable basis;
-  an optional configured exemption cap can limit that reduction. Non-SSF
-  employees receive neither SSF contribution nor SSF tax exemption.
-- The in-house security fund is separate from SSF. Its configurable rate uses
-  either basic pay or gross earnings; the default is 0% of basic pay.
-- Overtime is `hours × hourly_rate × multiplier`; the multiplier defaults to
-  1.5 and may be supplied per employee for a payroll run. The current month's
-  overtime is treated as recurring in the 12-month tax projection.
-- A one-time reimbursement is paid only in its configured start period and
-  only once. Recurring reimbursements apply from their start period through an
-  optional inclusive end period. Reimbursements are taxable only when marked
-  taxable.
-- Advances are recovered by issue date, up to each advance's scheduled monthly
-  repayment and outstanding balance. Recovery is capped by available pay after
-  SSF, TDS, and security-fund deductions.
-- Secret salary is excluded from employee gross/net pay, SSF, TDS, and the
-  employee-safe payslip. It is included in the admin employer-cost report.
-- `X-Role` is only a demonstration switch, not authentication. Employee-safe
-  slip responses hide admin fields but are not bound to an authenticated
-  employee identity.
-- Sample payslips use dummy employee data and the seeded FY 2083/84 rates.
+All monetary calculations use Python `Decimal`, rounded to two decimal places
+using `ROUND_HALF_UP`.
 
-## Validation
+| Annual taxable income | Marginal rate |
+| --- | ---: |
+| First NPR 1,000,000 | 1% |
+| Next NPR 500,000 | 10% |
+| Next NPR 1,000,000 | 20% |
+| Next NPR 1,500,000 | 27% |
+| Above NPR 4,000,000 | 29% |
+
+These tax slabs and the SSF rates are stored in fiscal-year configuration
+records, rather than embedded in the calculation logic. FY 2083/84 is seeded
+with employee SSF at 11% and employer SSF at 20%.
+
+- Active allowances recur monthly; each has its own taxable setting. Overtime
+  is hours × hourly rate × multiplier, defaulting to 1.5.
+- A one-time reimbursement is paid only in its configured period. A recurring
+  reimbursement is paid from its start period through its optional end period.
+  Either can be marked taxable.
+- Employee SSF is deducted only for SSF employees; employer SSF is recorded as
+  employer cost. SSF employees receive an annual taxable-income reduction based
+  on employee SSF contributions, subject to the configured optional cap.
+- TDS projects recurring taxable earnings at their full monthly rates for
+  twelve months, with one-twelfth of the projected annual tax withheld each
+  period. Current-period overtime and taxable one-time reimbursements add their
+  incremental annual tax in that period. `taxable_income` on a slip is this
+  annual projection expressed as a monthly equivalent; it may differ from
+  taxable earnings paid in that period.
+- Basic pay, active allowances, SSF, and secret salary are prorated by eligible
+  calendar days when an employee joins partway through a month. Reimbursements
+  are paid according to their configured periods.
+- Advances are recovered starting the month after issue, up to the scheduled
+  repayment and outstanding balance. Recovery cannot reduce pay below zero
+  after SSF, TDS, and the security-fund deduction.
+- The in-house security fund is separate from SSF and can be configured against
+  basic pay or gross earnings; it defaults to 0% of basic pay. Secret salary is
+  excluded from employee gross pay, net pay, SSF, TDS, and the employee payslip;
+  it appears only in the admin employer-cost view.
+
+The caller selects the fiscal-year configuration for each run; the app does
+not map Gregorian periods to Nepali fiscal years automatically. TDS does not
+reconcile year-to-date withholding, salary changes, or the actual remaining
+fiscal-year months. These are explicit assumptions for this mini system.
+
+## API and access model
+
+The API is available at `http://localhost:8000`; its interactive documentation
+is at `/docs`. Admin operations use the demo header `X-Role: admin`. The role
+selector demonstrates employee-safe payslip output, but it is not
+authentication and does not bind an employee to their own records.
+
+Key endpoints:
+
+- `/api/employees` — employee records and employment-group filters.
+- `/api/employees/{id}/allowances`, `/advances`, and `/reimbursements` — dynamic
+  compensation inputs.
+- `/api/configurations/fiscal-years` — versioned SSF, security-fund, and tax
+  rules.
+- `/api/payroll/runs` — create and list payroll runs; a run includes its slips.
+- `/api/payroll/runs/{id}/cost-report` — internal employer-cost report.
+- `/api/payroll/slips/{id}` — employee-safe payslip data.
+
+## Tests
+
+After the first run has created the virtual environment:
 
 ```bash
 cd backend
-.venv/bin/pytest -q
+.venv/bin/python -m pytest -q
 ```
 
-## Sample payslips
+Frontend checks:
 
-- [SSF sample](samples/ssf-payslip.html)
-- [Non-SSF sample](samples/non-ssf-payslip.html)
+```bash
+cd frontend
+npm run lint
+npm run build
+```
 
-## What I would improve with more time
+## Known limitations
 
-- Add fiscal-year-to-calendar-period mapping and year-to-date TDS settlement
-  for partial-year or changing-salary cases.
-- Add real authentication and restrict employees to their own payslips.
-- Add admin screens for fiscal-year rules and compensation inputs.
-- Support company-specific branding and payroll approval workflows.
+This is a local demonstration app: authentication, approval workflows,
+automatic Nepali fiscal-year mapping, and year-to-date tax settlement are not
+implemented. Review the documented tax assumptions before using calculations
+for real payroll.

@@ -4,7 +4,7 @@ from decimal import Decimal
 from pydantic import Field, field_validator
 
 from app.models.enums import EmploymentType, PayrollLineType, PayrollRunStatus, PayrollScope
-from app.schemas.base import Schema
+from app.schemas.base import Schema, validate_month_period
 
 
 class OvertimeInput(Schema):
@@ -19,6 +19,11 @@ class PayrollRunCreate(Schema):
     fiscal_year: str = Field(min_length=4, max_length=16)
     scope: PayrollScope = PayrollScope.ALL
     overtime: list[OvertimeInput] = Field(default_factory=list)
+
+    @field_validator("period")
+    @classmethod
+    def valid_period(cls, value: str) -> str:
+        return validate_month_period(value)
 
     @field_validator("overtime")
     @classmethod

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { WorkspaceRoleProvider } from "@/components/layout/WorkspaceRoleProvider";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -14,8 +15,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Naya Payroll | Payroll workspace",
-  description: "Manage employees and review payroll runs in a local workspace.",
+  title: "Nepali Payroll | Payroll workspace",
+  description: "Manage employees and payroll in one local workspace.",
 };
 
 export default function RootLayout({
@@ -26,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
-        {children}
+        <WorkspaceRoleProvider>{children}</WorkspaceRoleProvider>
       </body>
     </html>
   );

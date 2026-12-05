@@ -1,10 +1,10 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.models.enums import EmploymentType, ReimbursementFrequency
-from app.schemas.base import Schema
+from app.schemas.base import Schema, validate_month_period
 
 
 class AllowanceCreate(Schema):
@@ -75,6 +75,7 @@ class EmployeeUpdate(Schema):
 class AdvanceCreate(Schema):
     amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
     monthly_repayment: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    issued_on: date = Field(default_factory=date.today)
 
 
 class AdvanceUpdate(Schema):
@@ -108,6 +109,11 @@ class ReimbursementCreate(Schema):
     end_period: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
     taxable: bool = False
 
+    @field_validator("start_period", "end_period")
+    @classmethod
+    def valid_periods(cls, value: str | None) -> str | None:
+        return validate_month_period(value) if value is not None else None
+
     @model_validator(mode="after")
     def validate_periods(self) -> "ReimbursementCreate":
         if self.end_period and self.end_period < self.start_period:
@@ -120,6 +126,11 @@ class ReimbursementCreate(Schema):
 class ReimbursementUpdate(Schema):
     active: bool | None = None
     end_period: str | None = Field(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+
+    @field_validator("end_period")
+    @classmethod
+    def valid_end_period(cls, value: str | None) -> str | None:
+        return validate_month_period(value) if value is not None else None
 
     @model_validator(mode="after")
     def validate_changes(self) -> "ReimbursementUpdate":

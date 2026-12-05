@@ -1,3 +1,5 @@
+from calendar import monthrange
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -44,6 +46,13 @@ class PayrollInputError(PayrollError):
 
 
 def create_payroll_run(db: Session, payload: PayrollRunCreate) -> PayrollRun:
+    period_year, period_month = (int(part) for part in payload.period.split("-"))
+    period_end = date(
+        period_year,
+        period_month,
+        monthrange(period_year, period_month)[1],
+    )
+
     configuration = db.scalar(
         select(FiscalYearConfiguration)
         .options(selectinload(FiscalYearConfiguration.tax_slabs))
@@ -69,7 +78,10 @@ def create_payroll_run(db: Session, payload: PayrollRunCreate) -> PayrollRun:
         selectinload(Employee.allowances),
         selectinload(Employee.advances),
         selectinload(Employee.reimbursements),
-    ).where(Employee.is_active.is_(True))
+    ).where(
+        Employee.is_active.is_(True),
+        Employee.joining_date <= period_end,
+    )
     if payload.scope == PayrollScope.SSF:
         statement = statement.where(Employee.employment_type == EmploymentType.SSF)
     elif payload.scope == PayrollScope.NON_SSF:

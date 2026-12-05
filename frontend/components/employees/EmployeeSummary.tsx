@@ -2,8 +2,6 @@ import { Banknote, Users, UsersRound, WalletCards } from "lucide-react";
 
 import {
   Card,
-  CardContent,
-  CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import type { Employee } from "@/lib/types/employee";
@@ -44,25 +42,25 @@ export default function EmployeeSummary({ employees }: EmployeeSummaryProps) {
 
   return (
     <section
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4"
       aria-label="Employee summary"
     >
       {metrics.map(({ label, value, icon: Icon }) => (
-        <Card key={label} className="border-border/80 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+        <Card
+          key={label}
+          className="min-h-28 gap-4 border-border/80 p-5 shadow-sm"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <CardTitle className="min-w-0 text-sm font-medium leading-5 text-muted-foreground">
               {label}
             </CardTitle>
-            <Icon className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight">{value}</div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {label === "Monthly basic payroll"
-                ? "For active employees"
-                : "Current roster"}
-            </p>
-          </CardContent>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-800">
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-slate-950">
+            {value}
+          </div>
         </Card>
       ))}
     </section>

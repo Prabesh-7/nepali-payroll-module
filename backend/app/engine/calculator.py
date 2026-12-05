@@ -1,4 +1,6 @@
+from calendar import monthrange
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from app.models import (
@@ -19,6 +21,11 @@ TWELVE = Decimal("12")
 
 def money(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _period_start(period: str) -> date:
+    year, month = (int(part) for part in period.split("-"))
+    return date(year, month, 1)
 
 
 @dataclass(frozen=True)
@@ -118,11 +125,18 @@ def _is_reimbursement_due(reimbursement: Reimbursement, period: str) -> bool:
 def _calculate_advance_repayments(
     advances: list[SalaryAdvance],
     available_pay: Decimal,
+    period: str,
 ) -> list[AdvanceRepaymentPlan]:
     remaining_pay = max(available_pay, ZERO)
+    period_start = _period_start(period)
     plans: list[AdvanceRepaymentPlan] = []
     for advance in sorted(advances, key=lambda item: (item.issued_on, item.id)):
-        if not advance.active or advance.outstanding_balance <= 0 or remaining_pay <= 0:
+        if (
+            not advance.active
+            or advance.issued_on >= period_start
+            or advance.outstanding_balance <= 0
+            or remaining_pay <= 0
+        ):
             continue
 
         due = min(advance.monthly_repayment, advance.outstanding_balance)
@@ -148,11 +162,22 @@ def calculate_employee_payroll(
     configuration: FiscalYearConfiguration,
     overtime: OvertimeDetails | None = None,
 ) -> PayrollCalculation:
+    period_start = _period_start(period)
+    year, month = period_start.year, period_start.month
+    period_end = date(year, month, monthrange(year, month)[1])
+    if employee.joining_date > period_end:
+        raise ValueError("Employee has not joined by the end of the payroll period")
+
+    eligible_start = max(employee.joining_date, period_start)
+    eligible_days = (period_end - eligible_start).days + 1
+    employment_fraction = Decimal(eligible_days) / Decimal(period_end.day)
+    period_basic_pay = money(employee.basic_pay * employment_fraction)
+
     earnings: list[PayrollLine] = [
         PayrollLine(
             line_type=PayrollLineType.EARNING,
             name="Basic Pay",
-            amount=money(employee.basic_pay),
+            amount=period_basic_pay,
             taxable=True,
         )
     ]
@@ -163,11 +188,12 @@ def calculate_employee_payroll(
                 PayrollLine(
                     line_type=PayrollLineType.EARNING,
                     name=allowance.name,
-                    amount=money(allowance.amount),
+                    amount=money(allowance.amount * employment_fraction),
                     taxable=allowance.taxable,
                 )
             )
 
+    overtime_amount = ZERO
     if overtime is not None:
         overtime_amount = money(overtime.hours * overtime.hourly_rate * overtime.multiplier)
         earnings.append(
@@ -181,42 +207,64 @@ def calculate_employee_payroll(
 
     reimbursement_ids: list[int] = []
     one_time_taxable_income = ZERO
-    for reimbursement in employee.reimbursements:
-        if _is_reimbursement_due(reimbursement, period):
-            earnings.append(
-                PayrollLine(
-                    line_type=PayrollLineType.EARNING,
-                    name=reimbursement.name,
-                    amount=money(reimbursement.amount),
-                    taxable=reimbursement.taxable,
-                )
+    due_reimbursements = [
+        reimbursement
+        for reimbursement in employee.reimbursements
+        if _is_reimbursement_due(reimbursement, period)
+    ]
+    for reimbursement in due_reimbursements:
+        earnings.append(
+            PayrollLine(
+                line_type=PayrollLineType.EARNING,
+                name=reimbursement.name,
+                amount=money(reimbursement.amount),
+                taxable=reimbursement.taxable,
             )
-            if reimbursement.frequency.value == "one_time":
-                reimbursement_ids.append(reimbursement.id)
-                if reimbursement.taxable:
-                    one_time_taxable_income += money(reimbursement.amount)
+        )
+        if reimbursement.frequency.value == "one_time":
+            reimbursement_ids.append(reimbursement.id)
+            if reimbursement.taxable:
+                one_time_taxable_income += money(reimbursement.amount)
 
     gross_earnings = money(sum((line.amount for line in earnings), ZERO))
-    monthly_taxable_income = money(
-        sum((line.amount for line in earnings if line.taxable), ZERO)
+    recurring_monthly_taxable_income = money(
+        employee.basic_pay
+        + sum(
+            (
+                allowance.amount
+                for allowance in employee.allowances
+                if allowance.active and allowance.taxable
+            ),
+            ZERO,
+        )
+        + sum(
+            (
+                reimbursement.amount
+                for reimbursement in due_reimbursements
+                if reimbursement.frequency.value == "recurring"
+                and reimbursement.taxable
+            ),
+            ZERO,
+        )
     )
 
     is_ssf_registered = employee.employment_type.value == "ssf"
     employee_ssf = (
-        money(employee.basic_pay * configuration.employee_ssf_rate)
+        money(period_basic_pay * configuration.employee_ssf_rate)
         if is_ssf_registered
         else ZERO
     )
     employer_ssf = (
-        money(employee.basic_pay * configuration.employer_ssf_rate)
+        money(period_basic_pay * configuration.employer_ssf_rate)
         if is_ssf_registered
         else ZERO
     )
 
-    recurring_monthly_taxable_income = monthly_taxable_income - one_time_taxable_income
     annual_ssf_exemption = ZERO
     if is_ssf_registered:
-        annual_ssf_exemption = employee_ssf * TWELVE
+        annual_ssf_exemption = money(
+            employee.basic_pay * configuration.employee_ssf_rate
+        ) * TWELVE
         if configuration.ssf_tax_exemption_cap is not None:
             annual_ssf_exemption = min(
                 annual_ssf_exemption,
@@ -227,8 +275,9 @@ def calculate_employee_payroll(
         recurring_monthly_taxable_income * TWELVE - annual_ssf_exemption,
         ZERO,
     )
+    period_taxable_extras = one_time_taxable_income + overtime_amount
     annual_taxable_income = max(
-        recurring_annual_taxable_income + one_time_taxable_income,
+        recurring_annual_taxable_income + period_taxable_extras,
         ZERO,
     )
     taxable_income = money(annual_taxable_income / TWELVE)
@@ -245,7 +294,7 @@ def calculate_employee_payroll(
     )
 
     fund_basis = (
-        employee.basic_pay
+        period_basic_pay
         if configuration.security_fund_basis == FundBasis.BASIC
         else gross_earnings
     )
@@ -285,6 +334,7 @@ def calculate_employee_payroll(
     advance_repayment_plans = _calculate_advance_repayments(
         employee.advances,
         available_for_advances,
+        period,
     )
     advance_repayment = money(
         sum((plan.amount for plan in advance_repayment_plans), ZERO)
@@ -303,7 +353,7 @@ def calculate_employee_payroll(
     if net_pay < 0:
         raise ValueError("Payroll deductions cannot exceed gross earnings")
 
-    secret_salary = money(employee.secret_salary)
+    secret_salary = money(employee.secret_salary * employment_fraction)
 
     return PayrollCalculation(
         earnings=earnings,

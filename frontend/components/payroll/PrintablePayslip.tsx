@@ -50,12 +50,12 @@ export default function PrintablePayslip({
 
   return (
     <section id="payslip-print-area" className="mx-auto max-w-4xl">
-      <Card className="border-border shadow-sm print:rounded-none print:border-0 print:shadow-none">
-        <CardHeader className="border-b bg-slate-50 px-6 py-6 print:bg-white">
+      <Card className="gap-0 border-border py-0 shadow-sm print:rounded-none print:border-0 print:shadow-none">
+        <CardHeader className="border-b bg-slate-50 px-4 py-4 sm:px-6 sm:py-6 print:bg-white">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                Naya Payroll
+                Nepali Payroll
               </p>
               <CardTitle className="mt-2 text-2xl">Payslip</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -78,7 +78,7 @@ export default function PrintablePayslip({
               </Button>
             </div>
           </div>
-          <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-5 grid gap-4 text-sm sm:mt-6 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <dt className="text-xs text-muted-foreground">Employee</dt>
               <dd className="mt-1 font-medium">{payslip.employee.name}</dd>
@@ -104,7 +104,7 @@ export default function PrintablePayslip({
           </dl>
         </CardHeader>
 
-        <CardContent className="space-y-7 px-6 py-6">
+        <CardContent className="space-y-5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">Gross earnings</p>
@@ -115,7 +115,7 @@ export default function PrintablePayslip({
             <div className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">Employee SSF</p>
               <p className="mt-1 font-semibold">
-                {ssfLine ? formatAmount(ssfLine.amount) : "Not applicable"}
+                {ssfLine ? formatAmount(ssfLine.amount) : "—"}
               </p>
             </div>
             <div className="rounded-lg border p-3">
@@ -196,10 +196,6 @@ export default function PrintablePayslip({
             <span>Net pay</span>
             <span>{formatAmount(payslip.net_pay)}</span>
           </div>
-          <p className="text-center text-xs text-muted-foreground">
-            This payslip is generated from the payroll records for the stated
-            pay period.
-          </p>
         </CardContent>
       </Card>
     </section>

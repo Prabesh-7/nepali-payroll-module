@@ -14,7 +14,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Nepal Payroll API", lifespan=lifespan)
+app = FastAPI(title="Nepali Payroll API", lifespan=lifespan)
 frontend_port = os.getenv("FRONTEND_PORT", "3000")
 app.add_middleware(
     CORSMiddleware,

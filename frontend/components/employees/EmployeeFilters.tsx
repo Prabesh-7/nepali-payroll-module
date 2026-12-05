@@ -11,6 +11,12 @@ import {
 } from "@/components/ui/select";
 import type { EmploymentFilter, UserRole } from "@/lib/types/employee";
 
+const employmentLabels: Record<EmploymentFilter, string> = {
+  all: "All employment types",
+  ssf: "SSF registered",
+  non_ssf: "Non-SSF",
+};
+
 interface EmployeeFiltersProps {
   search: string;
   employmentFilter: EmploymentFilter;
@@ -31,7 +37,7 @@ export default function EmployeeFilters({
   onIncludeInactiveChange,
 }: EmployeeFiltersProps) {
   return (
-    <div className="flex flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+    <div className="grid gap-3 border-b px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6">
       <div className="relative min-w-0 flex-1 sm:max-w-md">
         <Search
           className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -46,7 +52,7 @@ export default function EmployeeFilters({
           className="pl-9"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Select
           value={employmentFilter}
           onValueChange={(value) =>
@@ -57,7 +63,7 @@ export default function EmployeeFilters({
             aria-label="Filter by employment type"
             className="w-full sm:w-48"
           >
-            <SelectValue />
+            <SelectValue>{employmentLabels[employmentFilter]}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All employment types</SelectItem>
@@ -66,7 +72,7 @@ export default function EmployeeFilters({
           </SelectContent>
         </Select>
         {role === "admin" && (
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-muted-foreground">
             <Checkbox
               checked={includeInactive}
               onCheckedChange={(checked) =>

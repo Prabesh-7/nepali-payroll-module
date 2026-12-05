@@ -9,6 +9,8 @@ export const endPoints = {
   payroll: {
     runs: `${BASE_URL}/api/payroll/runs`,
     runById: (runId: number) => `${BASE_URL}/api/payroll/runs/${runId}`,
+    costReport: (runId: number) =>
+      `${BASE_URL}/api/payroll/runs/${runId}/cost-report`,
     employeeSlipById: (slipId: number) =>
       `${BASE_URL}/api/payroll/slips/${slipId}`,
   },

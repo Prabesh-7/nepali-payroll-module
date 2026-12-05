@@ -33,7 +33,7 @@ export default function ConfirmDeactivateDialog({
       }}
     >
       <DialogContent className="max-w-md" showCloseButton={false}>
-        <DialogHeader className="space-y-3">
+        <DialogHeader className="gap-4">
           <span className="grid size-10 place-items-center rounded-full bg-amber-50 text-amber-700">
             <AlertTriangle className="size-5" aria-hidden="true" />
           </span>

@@ -35,6 +35,24 @@ export interface PayrollRunReport {
   slips: PayrollSlip[];
 }
 
+export interface PayrollCostEmployee {
+  employee_id: number;
+  employee_code: string;
+  name: string;
+  secret_salary: string;
+  employer_ssf: string;
+  total_employer_cost: string;
+}
+
+export interface PayrollCostReport {
+  run_id: number;
+  period: string;
+  fiscal_year: string;
+  scope: PayrollScope;
+  employees: PayrollCostEmployee[];
+  total_employer_cost: string;
+}
+
 export interface EmployeePayslip {
   id: number;
   employee_id: number;
@@ -70,5 +88,12 @@ export interface PayrollRunInput {
   period: string;
   fiscal_year: string;
   scope: PayrollScope;
-  overtime: [];
+  overtime: OvertimeInput[];
+}
+
+export interface OvertimeInput {
+  employee_id: number;
+  hours: string;
+  hourly_rate: string;
+  multiplier: string;
 }

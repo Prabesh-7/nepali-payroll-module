@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 VENV = BACKEND / ".venv"
-VENV_PYTHON = VENV / "bin" / "python"
+VENV_PYTHON = VENV / (
+    Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
+)
 
 
 def configured_port(name: str, default: int) -> int:
@@ -39,8 +41,25 @@ def api_url_from_env_file() -> str | None:
 def run_setup() -> None:
     if sys.version_info < (3, 11):
         raise SystemExit("Python 3.11 or newer is required.")
-    if shutil.which("node") is None or shutil.which("npm") is None:
-        raise SystemExit("Node.js 18 or newer and npm are required.")
+    node = shutil.which("node")
+    if node is None or shutil.which("npm") is None:
+        raise SystemExit("Node.js 18.17 or newer and npm are required.")
+    node_version = subprocess.run(
+        [node, "--version"],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    if node_version.returncode != 0:
+        raise SystemExit("Unable to determine the installed Node.js version.")
+    version_parts = node_version.stdout.strip().removeprefix("v").split(".")
+    if len(version_parts) < 2 or not all(
+        part.isdigit() for part in version_parts[:2]
+    ):
+        raise SystemExit("Unable to determine the installed Node.js version.")
+    node_major, node_minor = (int(part) for part in version_parts[:2])
+    if node_major < 18 or (node_major == 18 and node_minor < 17):
+        raise SystemExit("Node.js 18.17 or newer is required.")
 
     if not VENV_PYTHON.exists():
         subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
